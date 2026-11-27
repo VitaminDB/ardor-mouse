@@ -71,8 +71,8 @@ the logged-in user access to the mouse. If the receiver was already plugged in, 
 ### Prebuilt binary
 
 Each [release](https://github.com/VitaminDB/ardor-mouse/releases) has a
-`ardor-mouse-<version>-x86_64-linux.tar.gz` with the binary, the udev rule, the menu entry and
-icons. Unpack it and run `sudo ./install.sh`.
+`ardor-mouse-<version>-x86_64.tar.zst` with the binary, the udev rule, the menu entry and
+icons. Unpack it and run `sudo ./install.sh /usr` (the udev rule needs a system-wide install).
 
 ### From source
 

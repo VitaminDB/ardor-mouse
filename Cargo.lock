@@ -1234,7 +1234,7 @@ dependencies = [
 [[package]]
 name = "mss-lang"
 version = "0.1.0"
-source = "git+https://github.com/VitaminDB/syngui.git?branch=master#ff30a9045b889fcfebc16427e053ff2a82b56246"
+source = "git+https://github.com/VitaminDB/syngui.git?branch=master#31fbd08d8afdfa4b223b189c2ce196d83711dc00"
 
 [[package]]
 name = "naga"
@@ -2212,7 +2212,7 @@ dependencies = [
 [[package]]
 name = "syngui"
 version = "0.1.0"
-source = "git+https://github.com/VitaminDB/syngui.git?branch=master#ff30a9045b889fcfebc16427e053ff2a82b56246"
+source = "git+https://github.com/VitaminDB/syngui.git?branch=master#31fbd08d8afdfa4b223b189c2ce196d83711dc00"
 dependencies = [
  "android-activity",
  "android_logger",
