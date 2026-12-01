@@ -2,6 +2,8 @@
 
 [![AUR](https://img.shields.io/aur/version/ardor-mouse)](https://aur.archlinux.org/packages/ardor-mouse)
 [![Release](https://img.shields.io/github/v/release/VitaminDB/ardor-mouse)](https://github.com/VitaminDB/ardor-mouse/releases)
+[![Support via Stripe](https://img.shields.io/badge/support-Stripe-635BFF?logo=stripe&logoColor=white)](https://buy.stripe.com/fZu6oJaecban4FKcvT33W00)
+[![Donate via PayPal](https://img.shields.io/badge/donate-PayPal-00457C?logo=paypal&logoColor=white)](https://paypal.me/vitamindbnfkz)
 
 A native Linux configuration tool for **ARDOR GAMING** wireless mice — the **Edge Air Ultra**
 and the **Rukh** — a replacement for the vendor's Windows-only utilities.
