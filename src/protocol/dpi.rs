@@ -11,6 +11,8 @@ pub enum Sensor {
     Pmw3370,
     /// PixArt PAW3950 (Rukh): 50…30 000 шаг 50.
     Paw3950,
+    /// PixArt PAW3335 (ZET GAMING Prime Z V3): 100…16 000 шаг 100.
+    Paw3335,
 }
 
 impl Sensor {
@@ -18,6 +20,7 @@ impl Sensor {
         match self {
             Sensor::Pmw3370 => "PMW3370",
             Sensor::Paw3950 => "PAW3950",
+            Sensor::Paw3335 => "PAW3335",
         }
     }
 
@@ -25,6 +28,7 @@ impl Sensor {
         match self {
             Sensor::Pmw3370 => pmw3370::MIN,
             Sensor::Paw3950 => paw3950::MIN,
+            Sensor::Paw3335 => paw3335::MIN,
         }
     }
 
@@ -32,6 +36,7 @@ impl Sensor {
         match self {
             Sensor::Pmw3370 => pmw3370::MAX,
             Sensor::Paw3950 => paw3950::MAX,
+            Sensor::Paw3335 => paw3335::MAX,
         }
     }
 
@@ -40,6 +45,7 @@ impl Sensor {
         match self {
             Sensor::Pmw3370 => pmw3370::snap(dpi),
             Sensor::Paw3950 => paw3950::snap(dpi),
+            Sensor::Paw3335 => paw3335::snap(dpi),
         }
     }
 
@@ -48,6 +54,7 @@ impl Sensor {
         match self {
             Sensor::Pmw3370 => pmw3370::encode_level(dpi),
             Sensor::Paw3950 => paw3950::encode_level(dpi),
+            Sensor::Paw3335 => paw3335::encode_level(dpi),
         }
     }
 
@@ -60,6 +67,7 @@ impl Sensor {
         match self {
             Sensor::Pmw3370 => pmw3370::decode_level(raw),
             Sensor::Paw3950 => paw3950::decode_level(raw),
+            Sensor::Paw3335 => paw3335::decode_level(raw),
         }
     }
 }
@@ -164,6 +172,56 @@ pub mod paw3950 {
     }
 }
 
+/// PAW3335 — таблица кодов из утилиты «ZET GAMING Prime Z Wireless Setup v1.0»
+/// (`OemDrv.exe`, инициализатор таблиц сенсоров `FUN_0040b1e0`): значение
+/// `VA 0x5D41E8` — DPI (160 × dword), код `VA 0x5D4468` — байт сенсора.
+/// Диапазон 100…16 000 с шагом 100, кодирование табличное, не формульное.
+///
+/// Сверка с живой мышью: дефолтная 6-я ступень `DPI=…,6400` из `Cfg.ini`
+/// утилиты — код `0x4C`; дамп реальной Prime Z V3 даёт те же пары
+/// `0x13→1700, 0x2D→3800, 0x4E→6600, 0xAB→14 300, 0xBD→16 000`.
+pub mod paw3335 {
+    pub const MIN: u16 = 100;
+    pub const MAX: u16 = 16_000;
+    pub const STEP: u16 = 100;
+
+    /// `CODES[i]` — код EEPROM для DPI `100·(i+1)`.
+    pub const CODES: [u8; 160] = [
+        0x00, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x09, 0x0A, 0x0B, //
+        0x0C, 0x0D, 0x0E, 0x10, 0x11, 0x12, 0x13, 0x14, 0x16, 0x17, //
+        0x18, 0x19, 0x1A, 0x1B, 0x1D, 0x1E, 0x1F, 0x20, 0x21, 0x23, //
+        0x25, 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2C, 0x2D, 0x2E, 0x2F, //
+        0x30, 0x32, 0x33, 0x34, 0x35, 0x36, 0x38, 0x39, 0x3A, 0x3B, //
+        0x3C, 0x3E, 0x3F, 0x40, 0x41, 0x42, 0x44, 0x45, 0x46, 0x47, //
+        0x48, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x50, 0x51, 0x52, 0x53, //
+        0x54, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x5C, 0x5D, 0x5E, 0x5F, //
+        0x60, 0x62, 0x63, 0x64, 0x65, 0x66, 0x68, 0x69, 0x6A, 0x6B, //
+        0x6C, 0x6E, 0x6F, 0x70, 0x71, 0x72, 0x74, 0x75, 0x76, 0x77, //
+        0x78, 0x7A, 0x7B, 0x7C, 0x7D, 0x7E, 0x80, 0x81, 0x82, 0x83, //
+        0x84, 0x86, 0x87, 0x88, 0x89, 0x8A, 0x8C, 0x8D, 0x8E, 0x8F, //
+        0x90, 0x92, 0x93, 0x94, 0x95, 0x96, 0x98, 0x99, 0x9A, 0x9B, //
+        0x9C, 0x9E, 0x9F, 0xA0, 0xA1, 0xA2, 0xA4, 0xA5, 0xA6, 0xA7, //
+        0xA8, 0xAA, 0xAB, 0xAC, 0xAD, 0xAE, 0xB0, 0xB1, 0xB2, 0xB3, //
+        0xB4, 0xB5, 0xB6, 0xB7, 0xB8, 0xB9, 0xBA, 0xBB, 0xBC, 0xBD, //
+    ];
+
+    pub fn snap(dpi: u16) -> u16 {
+        let dpi = dpi.clamp(MIN, MAX);
+        (dpi / STEP * STEP).clamp(MIN, MAX)
+    }
+
+    pub fn encode_level(dpi: u16) -> [u8; 4] {
+        let code = CODES[(snap(dpi) / STEP - 1) as usize];
+        [code, code, 0x00, super::checksum(&[code, code, 0x00])]
+    }
+
+    /// Контрольная сумма уже проверена в [`super::Sensor::decode_level`].
+    pub fn decode_level(raw: &[u8]) -> Option<u16> {
+        let i = CODES.iter().position(|&c| c == raw[0])?;
+        Some((i as u16 + 1) * STEP)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -256,5 +314,54 @@ mod tests {
         assert_eq!(s.decode_level(&level(7, 0x22)), Some(800));
         assert_eq!(s.decode_level(&level(7, 0x11)), Some(800));
         assert_eq!(s.decode_level(&level(7, 0x33)), Some(1600));
+    }
+
+    /// Ступени живой Prime Z V3 (EEPROM 0x0C…0x2B, дамп с реальной мыши).
+    #[test]
+    fn paw3335_live_prime_z3_stages() {
+        let s = Sensor::Paw3335;
+        let live: [[u8; 4]; 8] = [
+            [0x13, 0x13, 0x00, 0x2F],
+            [0x2D, 0x2D, 0x00, 0xFB],
+            [0x4E, 0x4E, 0x00, 0xB9],
+            [0xAB, 0xAB, 0x00, 0xFF],
+            [0xBD, 0xBD, 0x00, 0xDB],
+            [0x89, 0x89, 0x00, 0x43],
+            [0x4C, 0x4C, 0x00, 0xBD],
+            [0x4C, 0x4C, 0x00, 0xBD],
+        ];
+        let expect = [1700, 3800, 6600, 14_300, 16_000, 11_500, 6400, 6400];
+        for (raw, dpi) in live.iter().zip(expect) {
+            assert_eq!(s.decode_level(raw), Some(dpi), "decode {raw:02X?}");
+            assert_eq!(&s.encode_level(dpi), raw, "encode {dpi}");
+        }
+    }
+
+    /// Дефолтная 6-я ступень из `Cfg.ini` утилиты (`DPI=…,6400`) — код 0x4C:
+    /// сверка таблицы с официальным софтом.
+    #[test]
+    fn paw3335_matches_vendor_default_stage() {
+        assert_eq!(&Sensor::Paw3335.encode_level(6400)[..3], &[0x4C, 0x4C, 0x00]);
+        assert_eq!(&Sensor::Paw3335.encode_level(400)[..3], &[0x04, 0x04, 0x00]);
+    }
+
+    #[test]
+    fn paw3335_roundtrip_whole_range() {
+        let s = Sensor::Paw3335;
+        let mut d = paw3335::MIN;
+        while d <= paw3335::MAX {
+            assert_eq!(s.decode_level(&s.encode_level(d)), Some(d), "{d}");
+            d += paw3335::STEP;
+        }
+        assert_eq!(s.decode_level(&[0xFF, 0xFF, 0x00, 0x56]), None); // код вне таблицы
+    }
+
+    #[test]
+    fn paw3335_snapping() {
+        let s = Sensor::Paw3335;
+        assert_eq!(s.snap(0), 100);
+        assert_eq!(s.snap(80), 100);
+        assert_eq!(s.snap(830), 800);
+        assert_eq!(s.snap(16_500), 16_000);
     }
 }

@@ -98,6 +98,7 @@
 # src/ui/pages/dpi.rs
 "шаг 50 до 10 000, дальше 100" = "Schritt 50 bis 10.000, danach 100"
 "шаг 50" = "Schritt 50"
+"шаг 100 до 16 000" = "Schritt 100 bis 16 000"
 "Ступени чувствительности сенсора {sensor}. Кнопка DPI на мыши переключает их по кругу." = "Empfindlichkeitsstufen des Sensors {sensor}. Die DPI-Taste an der Maus schaltet sie der Reihe nach durch."
 "Ступени" = "Stufen"
 "Нажмите на ступень, чтобы настроить её. Звезда — ступень, включённая сейчас." = "Klicke auf eine Stufe, um sie einzustellen. Der Stern markiert die aktuell aktive Stufe."

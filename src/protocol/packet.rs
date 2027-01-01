@@ -37,6 +37,11 @@ pub const MAX_DATA: usize = 10;
 /// Коды команд (байт `[1]`).
 #[allow(dead_code)] // часть известна из RE, но приложением не используется
 pub mod cmd {
+    /// «Handshake» с нонсом: в ответе `data[4] = CID`, `data[5] = MID` —
+    /// идентификаторы модели (`CheckPsd: cid=%x, mid=%x` в отладке утилит).
+    /// На донгле 25a7:fa7c сидят несколько OEM-мышей — это единственный
+    /// способ их различить.
+    pub const CHECK_PSD: u8 = 0x01;
     /// «Драйвер активен» (1/0) — официальная утилита шлёт при старте/выходе.
     pub const DRIVER_STATUS: u8 = 0x02;
     /// Связь донгла с мышью: data[0] == 1 — мышь на связи.
@@ -59,7 +64,7 @@ pub mod cmd {
     /// Команды, которые ничего не меняют в мыши, — только они разрешены
     /// в режиме `--read-only`.
     pub fn is_read_only(cmd: u8) -> bool {
-        matches!(cmd, CONNECT_STATUS | BATTERY | READ_EEPROM | CURRENT_PROFILE)
+        matches!(cmd, CHECK_PSD | CONNECT_STATUS | BATTERY | READ_EEPROM | CURRENT_PROFILE)
     }
 }
 

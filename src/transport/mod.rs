@@ -6,8 +6,8 @@ pub mod sim;
 use crate::protocol::eeprom::Region;
 #[cfg(test)]
 use crate::protocol::eeprom::{DecodeWarnings, DeviceConfig};
-use crate::protocol::model::Model;
-use crate::protocol::packet::{cmd, to_hex, Packet, Response, MAX_DATA};
+use crate::protocol::model::{Model, PRIME_Z3_CID, PRIME_Z3_MID};
+use crate::protocol::packet::{checksum, cmd, to_hex, Packet, Response, MAX_DATA, PACKET_SIZE};
 use std::fmt;
 use syngui::t;
 use std::time::{Duration, Instant};
@@ -69,6 +69,10 @@ pub type Result<T> = std::result::Result<T, Error>;
 pub trait Transport: Send {
     /// Мышь на том конце — от неё зависят формат обмена и разбор памяти.
     fn model(&self) -> Model;
+    /// Сменить модель после идентификации (CheckPsd): донгл 25a7:fa7c/fa7b
+    /// общий у нескольких OEM-мышей, [`Model::from_usb`] знает только Edge.
+    /// Реализация по умолчанию — ничего не делать (модель неизменяема).
+    fn set_model(&mut self, _model: Model) {}
     fn send(&mut self, pkt: &Packet) -> Result<()>;
     /// Следующий input report или `None` по таймауту.
     fn read_report(&mut self, timeout: Duration) -> Result<Option<Vec<u8>>>;
@@ -153,6 +157,35 @@ impl Device {
     pub fn is_connected(&mut self) -> Result<bool> {
         let r = self.transact(&Packet::simple(cmd::CONNECT_STATUS))?;
         Ok(r.payload().first() == Some(&1))
+    }
+
+    /// CheckPsd (0x01) с нонсом → `(CID, MID)` — идентификаторы модели.
+    /// Формат как в утилитах: `payload[4]=8` + 4 байта нонса; в ответе эхо
+    /// нонса, за ним CID и MID (`data[4]`, `data[5]`). Живой ответ Prime Z V3:
+    /// `09 01 00 00 00 08 3B 79 DD 21 08 02` → CID 0x08, MID 0x02.
+    pub fn check_psd(&mut self) -> Result<(u8, u8)> {
+        // нонс + нули до длины 8 — проверено на живой мыши
+        let mut pkt = Packet::new(cmd::CHECK_PSD, 0, &[0x5A, 0xA5, 0x12, 0x34, 0, 0, 0, 0]);
+        let end = PACKET_SIZE - 1;
+        pkt.0[end] = checksum(&pkt.0[..end]);
+        let r = self.transact(&pkt)?;
+        let d = r.payload();
+        Ok((d.get(4).copied().unwrap_or(0), d.get(5).copied().unwrap_or(0)))
+    }
+
+    /// Финальный выбор модели для донгла 25a7:fa7c/fa7b — на нём сидят
+    /// несколько OEM-мышей (Edge Air Ultra, Prime Z V3, Redragon M693, …).
+    /// [`Model::from_usb`] для этих USB-ID возвращает Edge; CheckPsd
+    /// уточняет. При таймауте (мышь спит) остаётся прежний выбор.
+    pub fn identify(&mut self) -> Model {
+        if self.t.model() == Model::EdgeAirUltra {
+            if let Ok((cid, mid)) = self.check_psd() {
+                if (cid, mid) == (PRIME_Z3_CID, PRIME_Z3_MID) {
+                    self.t.set_model(Model::PrimeZ3);
+                }
+            }
+        }
+        self.t.model()
     }
 
     pub fn battery(&mut self) -> Result<Battery> {
@@ -284,6 +317,24 @@ mod tests {
         // в память симулятора ничего не попало
         let (cfg, _) = d.read_config().unwrap();
         assert_eq!(cfg, DeviceConfig::factory(Model::Rukh));
+    }
+
+    #[test]
+    fn identify_separates_prime_z3_from_edge() {
+        // донгл 25a7:fa7c: по умолчанию Edge, CheckPsd с (0x08, 0x02) → Prime Z V3
+        let mut sim = SimTransport::with_model(Model::EdgeAirUltra);
+        sim.psd = Some((PRIME_Z3_CID, PRIME_Z3_MID));
+        let mut d = Device::new(Box::new(sim));
+        assert_eq!(d.identify(), Model::PrimeZ3);
+        assert_eq!(d.model(), Model::PrimeZ3);
+
+        // неизвестная мышь с тем же донглом (00 00) остаётся Edge
+        let mut d = sim_device();
+        assert_eq!(d.identify(), Model::EdgeAirUltra);
+
+        // Rukh не трогаем: идентификация не шлёт CheckPsd
+        let mut d = sim_rukh();
+        assert_eq!(d.identify(), Model::Rukh);
     }
 
     #[test]

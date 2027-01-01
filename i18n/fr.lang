@@ -98,6 +98,7 @@
 # src/ui/pages/dpi.rs
 "шаг 50 до 10 000, дальше 100" = "pas de 50 jusqu'à 10 000, puis 100"
 "шаг 50" = "pas de 50"
+"шаг 100 до 16 000" = "pas de 100 jusqu'à 16 000"
 "Ступени чувствительности сенсора {sensor}. Кнопка DPI на мыши переключает их по кругу." = "Paliers de sensibilité du capteur {sensor}. Le bouton DPI de la souris les fait défiler en boucle."
 "Ступени" = "Paliers"
 "Нажмите на ступень, чтобы настроить её. Звезда — ступень, включённая сейчас." = "Cliquez sur un palier pour le modifier. L'étoile marque le palier actif."

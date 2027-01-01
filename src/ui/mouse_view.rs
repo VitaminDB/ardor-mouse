@@ -61,17 +61,19 @@ pub enum Place {
 
 pub fn art(model: Model, place: Place) -> Art {
     let a = |key, png, class, crop, w, h| Art { key, png, class, crop, w, h };
-    match (model, place) {
-        (Model::EdgeAirUltra, Place::Hero) => a("edge-led", EDGE_LED, "art-hero-edge", EDGE_LED_CROP, 200.0, 125.0),
-        (Model::EdgeAirUltra, Place::Preview) => {
+    // Prime Z V3 пока делит арт с Edge (своих снимков в assets/ ещё нет).
+    let edge_like = matches!(model, Model::EdgeAirUltra | Model::PrimeZ3);
+    match (edge_like, place) {
+        (true, Place::Hero) => a("edge-led", EDGE_LED, "art-hero-edge", EDGE_LED_CROP, 200.0, 125.0),
+        (true, Place::Preview) => {
             a("edge-led", EDGE_LED, "art-preview-edge", EDGE_LED_CROP, 384.0, 240.0)
         }
-        (Model::EdgeAirUltra, Place::Scheme) => {
+        (true, Place::Scheme) => {
             a("edge-scheme", EDGE_SCHEME, "art-scheme-edge", EDGE_SCHEME_CROP, 260.0, 370.0)
         }
-        (Model::Rukh, Place::Hero) => a("rukh", RUKH, "art-hero-rukh", RUKH_CROP, 196.0, 135.0),
-        (Model::Rukh, Place::Preview) => a("rukh", RUKH, "art-preview-rukh", RUKH_CROP, 348.0, 240.0),
-        (Model::Rukh, Place::Scheme) => {
+        (false, Place::Hero) => a("rukh", RUKH, "art-hero-rukh", RUKH_CROP, 196.0, 135.0),
+        (false, Place::Preview) => a("rukh", RUKH, "art-preview-rukh", RUKH_CROP, 348.0, 240.0),
+        (false, Place::Scheme) => {
             a("rukh-scheme", RUKH_SCHEME, "art-scheme-rukh", RUKH_CROP, 420.0, 290.0)
         }
     }
@@ -110,7 +112,7 @@ const EDGE_ZONES: [Zone; 12] = [
 /// Индикатор DPI: у Edge — колесо, у Rukh — светодиод у кнопки DPI.
 fn dpi_zone(model: Model) -> Zone {
     match model {
-        Model::EdgeAirUltra => EDGE_ZONES[0],
+        Model::EdgeAirUltra | Model::PrimeZ3 => EDGE_ZONES[0],
         Model::Rukh => z(214.0, 96.0, 22.0, 14.0),
     }
 }
@@ -118,7 +120,7 @@ fn dpi_zone(model: Model) -> Zone {
 /// Номера кнопок на схеме (пиксели исходника), порядок — [`crate::protocol::buttons::PHYSICAL`].
 fn markers(model: Model) -> [(f32, f32); 6] {
     match model {
-        Model::EdgeAirUltra => {
+        Model::EdgeAirUltra | Model::PrimeZ3 => {
             [(220.0, 138.0), (333.0, 130.0), (272.0, 103.0), (168.0, 203.0), (172.0, 270.0), (283.0, 210.0)]
         }
         Model::Rukh => {
