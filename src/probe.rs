@@ -17,7 +17,11 @@ use crate::protocol::model::Model;
 pub fn run(simulate: Option<Model>, write_test: bool) -> i32 {
     let dev = match simulate {
         Some(m) => Ok(Device::new(Box::new(SimTransport::with_model(m)))),
-        None => HidrawTransport::open().map(|t| Device::new(Box::new(t))),
+        None => HidrawTransport::open().map(|t| {
+            let mut d = Device::new(Box::new(t));
+            d.identify();
+            d
+        }),
     };
     let mut dev = match dev {
         Ok(d) => d,

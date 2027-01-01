@@ -142,6 +142,10 @@ impl Transport for HidrawTransport {
         self.model
     }
 
+    fn set_model(&mut self, model: Model) {
+        self.model = model;
+    }
+
     fn send(&mut self, pkt: &Packet) -> Result<()> {
         let mut buf = pkt.0;
         let rc = match self.model.spec().command {

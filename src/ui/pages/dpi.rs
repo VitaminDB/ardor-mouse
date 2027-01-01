@@ -33,6 +33,7 @@ fn grid_hint(sensor: Sensor) -> String {
     match sensor {
         Sensor::Pmw3370 => t!("шаг 50 до 10 000, дальше 100"),
         Sensor::Paw3950 => t!("шаг 50"),
+        Sensor::Paw3335 => t!("шаг 100 до 16 000"),
     }
 }
 

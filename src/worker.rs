@@ -146,7 +146,13 @@ impl Worker {
             sim.latency = Duration::from_millis(4);
             Ok(Device::new(Box::new(sim)))
         } else {
-            HidrawTransport::open().map(|t| Device::new(Box::new(t)))
+            HidrawTransport::open().map(|t| {
+                let mut d = Device::new(Box::new(t));
+                // донгл 25a7:fa7c общий у нескольких OEM-мышей: CheckPsd
+                // уточняет модель до Prime Z V3 (иначе остаётся Edge).
+                d.identify();
+                d
+            })
         };
         match opened {
             Ok(d) => {

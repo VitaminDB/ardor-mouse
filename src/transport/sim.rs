@@ -4,7 +4,7 @@
 
 use super::{Result, Transport};
 use crate::protocol::eeprom::DeviceConfig;
-use crate::protocol::model::Model;
+use crate::protocol::model::{Model, PRIME_Z3_CID, PRIME_Z3_MID};
 use crate::protocol::packet::{cmd, Packet, Response, MAX_DATA};
 use std::collections::VecDeque;
 use std::time::Duration;
@@ -18,6 +18,9 @@ pub struct SimTransport {
     pub charging: bool,
     /// Имитация задержки радиоканала.
     pub latency: Duration,
+    /// Идентификаторы CheckPsd этой мыши. `None` — как у неизвестной
+    /// донгл-мыши: приёмник возвращает `00 00`.
+    pub psd: Option<(u8, u8)>,
     queue: VecDeque<Vec<u8>>,
 }
 
@@ -34,6 +37,11 @@ impl SimTransport {
             let a = r.addr as usize;
             mem[a..a + r.data.len()].copy_from_slice(&r.data);
         }
+        // Идентификаторы CheckPsd, где они известны.
+        let psd = match model {
+            Model::PrimeZ3 => Some((PRIME_Z3_CID, PRIME_Z3_MID)),
+            _ => None,
+        };
         Self {
             model,
             mem,
@@ -41,6 +49,7 @@ impl SimTransport {
             battery: 76,
             charging: false,
             latency: Duration::ZERO,
+            psd,
             queue: VecDeque::new(),
         }
     }
@@ -57,6 +66,10 @@ impl Transport for SimTransport {
         self.model
     }
 
+    fn set_model(&mut self, model: Model) {
+        self.model = model;
+    }
+
     fn send(&mut self, pkt: &Packet) -> Result<()> {
         if !pkt.verify() {
             // Живое устройство молча игнорирует пакеты с битой суммой.
@@ -68,6 +81,16 @@ impl Transport for SimTransport {
         let addr = pkt.addr() as usize;
         let id = self.model.spec().response_id;
         let reply = match pkt.cmd() {
+            cmd::CHECK_PSD => {
+                // Эхо нонса + идентификаторы: data[4]=CID, data[5]=MID.
+                // Неизвестной донгл-мыши приёмник возвращает 00 00.
+                let (cid, mid) = self.psd.unwrap_or((0, 0));
+                let mut data = [0u8; MAX_DATA];
+                data[..4].copy_from_slice(&pkt.0[6..10]); // эхо нонса
+                data[4] = cid;
+                data[5] = mid;
+                Some(Response::build(id, cmd::CHECK_PSD, 0, 0, &data))
+            }
             cmd::CONNECT_STATUS => Some(Response::build(id, cmd::CONNECT_STATUS, 0, 0, &[!self.asleep as u8])),
             cmd::BATTERY => {
                 Some(Response::build(id, cmd::BATTERY, 0, 0, &[self.battery, self.charging as u8]))

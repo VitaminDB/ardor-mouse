@@ -11,7 +11,16 @@ pub enum Model {
     EdgeAirUltra,
     /// ARDOR GAMING Rukh — 3554:f53e / f53d.
     Rukh,
+    /// ZET GAMING Prime Z V3 — 25a7:fa7c / fa7b, тот же донгл, что и Edge.
+    /// Различаются ответом CheckPsd: Prime Z V3 отвечает CID=0x08 MID=0x02.
+    /// ([`Model::from_usb`] для этих USB-ID возвращает Edge — прежнее
+    /// поведение; финальный выбор делает `HidrawTransport::open`.)
+    PrimeZ3,
 }
+
+/// Идентификаторы Prime Z V3 в ответе CheckPsd (живое железо).
+pub const PRIME_Z3_CID: u8 = 0x08;
+pub const PRIME_Z3_MID: u8 = 0x02;
 
 /// Каким HID-репортом уходит команда.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -109,13 +118,35 @@ static RUKH: Spec = Spec {
     profile_len: 0xC0,
 };
 
+/// `Cfg.ini` утилиты «ZET GAMING Prime Z Wireless Setup v1.0»: `DM=6`,
+/// `DPI=400…6400`, `DR=0x1000` (до 1000 Гц), `Sensor=0x3335` (PAW3335).
+/// `ShowLOD=1`; `SleepTime=60`. Motion sync в живом дампе — 0 (0xAB=0).
+static PRIME_Z3: Spec = Spec {
+    name: "ZET GAMING Prime Z V3",
+    vid: 0x25A7,
+    pid_dongle: 0xFA7C,
+    pid_wired: 0xFA7B,
+    command: CommandReport::Feature,
+    response_id: RESPONSE_ID,
+    sensor: Sensor::Paw3335,
+    max_dpi_stages: 6,
+    body_led: true,
+    polling_rates: &[PollingRate::Hz125, PollingRate::Hz250, PollingRate::Hz500, PollingRate::Hz1000],
+    lod: LOD_1_2,
+    motion_sync: false,
+    sensor_mode: false,
+    per_record_writes: false,
+    profile_len: 0xB5,
+};
+
 impl Model {
-    pub const ALL: [Model; 2] = [Model::EdgeAirUltra, Model::Rukh];
+    pub const ALL: [Model; 3] = [Model::EdgeAirUltra, Model::Rukh, Model::PrimeZ3];
 
     pub fn spec(self) -> &'static Spec {
         match self {
             Model::EdgeAirUltra => &EDGE,
             Model::Rukh => &RUKH,
+            Model::PrimeZ3 => &PRIME_Z3,
         }
     }
 
@@ -134,11 +165,12 @@ impl Model {
         })
     }
 
-    /// `--simulate edge|rukh`.
+    /// `--simulate edge|rukh|prime-z3`.
     pub fn from_arg(s: &str) -> Option<Model> {
         match s.to_ascii_lowercase().as_str() {
             "edge" | "edge-air-ultra" => Some(Model::EdgeAirUltra),
             "rukh" => Some(Model::Rukh),
+            "prime-z3" | "prime" | "pz3" => Some(Model::PrimeZ3),
             _ => None,
         }
     }
@@ -171,5 +203,19 @@ mod tests {
                 assert!(s.profile_len > super::super::eeprom::addr::SENSOR_MODE as usize + 1);
             }
         }
+    }
+
+    /// Prime Z V3 делит донгл с Edge: USB-ID сопоставляются Edge (как раньше),
+    /// а финальный выбор — за CheckPsd при открытии.
+    #[test]
+    fn prime_z3_shares_dongle_with_edge() {
+        assert_eq!(Model::from_usb(0x25A7, 0xFA7C), Some(Model::EdgeAirUltra));
+        let s = Model::PrimeZ3.spec();
+        assert_eq!((s.vid, s.pid_dongle, s.pid_wired), (0x25A7, 0xFA7C, 0xFA7B));
+        assert_eq!(s.sensor, Sensor::Paw3335);
+        assert_eq!(s.max_dpi_stages, 6);
+        assert!(s.body_led);
+        assert!(!s.motion_sync);
+        assert_eq!(Model::from_arg("prime-z3"), Some(Model::PrimeZ3));
     }
 }
